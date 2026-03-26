@@ -1,0 +1,78 @@
+# BentoML构建配置文件
+service: "ab_test_service:ABTestService"
+labels:
+  project: "ab_testing_v2"
+  framework: "tensorflow"
+  stage: "production"
+  author: "bentoml"
+description: "TensorFlow多模型A/B测试服务 - 支持四种分流策略、动态配置热更新、Prometheus监控"
+include:
+  - "*.py"
+  - "*.md"
+exclude:
+  - "tests/"
+  - "*.pyc"
+  - "__pycache__/"
+  - ".git/"
+python:
+  packages:
+    - "tensorflow>=2.12.0"
+    - "numpy>=1.21.0"
+    - "prometheus-client>=0.16.0"
+    - "pydantic>=2.0.0"
+    - "bentoml>=1.2.0"
+    - "starlette>=0.27.0"
+  lock_packages: false
+  extra_index_url: []
+docker:
+  distro: "debian"
+  python_version: "3.10"
+  cuda_version: null  # 设置为 "11.8.0" 以支持GPU
+  gpu_requirements: false
+  system_packages:
+    - "libgomp1"
+    - "libgl1-mesa-glx"
+    - "libglib2.0-0"
+  env:
+    LOG_LEVEL: "INFO"
+    TF_CPP_MIN_LOG_LEVEL: "2"
+    BENTOML_CONFIG: "/home/bentoml/bentoml_config.yaml"
+  setup_script: null
+  dockerfile_template: null
+  base_image: null
+models:
+  - tag: "mnist_model_a:latest"
+    alias: "model_a"
+  - tag: "mnist_model_b:latest"
+    alias: "model_b"
+resources:
+  cpu: "4"
+  memory: "8Gi"
+  gpu: null
+logging:
+  access:
+    enabled: true
+    console:
+      enabled: true
+      level: "INFO"
+  file:
+    enabled: false
+    level: "INFO"
+metrics:
+  enabled: true
+  namespace: "bentoml_ab_test"
+tracing:
+  enabled: false
+monitoring:
+  enabled: true
+  type: "prometheus"
+health_check:
+  enabled: true
+  liveness_probe:
+    period_seconds: 10
+    timeout_seconds: 2
+    failure_threshold: 3
+  readiness_probe:
+    period_seconds: 10
+    timeout_seconds: 2
+    failure_threshold: 3
