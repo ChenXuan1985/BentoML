@@ -1,0 +1,55 @@
+service: ab_test_service:ABTestService
+name: mnist_ab_testing
+description: |
+  BentoML TensorFlow Multi-Model A/B Testing Service
+  
+  This service implements A/B testing for two MNIST classification models:
+  - Model A: Simple CNN (2 conv layers)
+  - Model B: Deep CNN (4 conv layers with BatchNorm and Dropout)
+  
+  Supported routing strategies:
+  - Weighted: Random distribution based on weights
+  - Feature-based: Consistent routing based on user features
+  - Full switch: Route all traffic to a single model
+
+labels:
+  framework: tensorflow
+  task: classification
+  dataset: mnist
+  feature: ab_testing
+
+include:
+  - ab_test_service.py
+
+exclude:
+  - train_models.py
+  - test_ab.py
+  - "*.pyc"
+  - "__pycache__"
+  - ".git"
+
+python:
+  version: "3.11"
+  packages:
+    - tensorflow>=2.15.0
+    - numpy>=1.24.0
+    - prometheus-client>=0.17.0
+    - python-json-logger>=2.0.0
+    - pydantic>=2.0.0
+
+models:
+  - mnist_model_a:latest
+  - mnist_model_b:latest
+
+envs:
+  - name: LOG_LEVEL
+    value: INFO
+  - name: AB_STRATEGY
+    value: weighted
+  - name: AB_WEIGHT_A
+    value: "0.5"
+
+docker:
+  base_image: python:3.11-slim
+  distro: debian
+  python_version: "3.11"
