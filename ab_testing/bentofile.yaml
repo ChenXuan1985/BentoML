@@ -1,0 +1,67 @@
+service: ab_test_service:ABTestService
+name: mnist_ab_test_service
+version: 1.0.0
+labels:
+  project: mnist_ab_test
+  framework: tensorflow
+  author: bentoml
+description: MNIST分类模型A/B测试服务
+models:
+  - mnist_model_a:latest
+  - mnist_model_b:latest
+include:
+  - "*.py"
+  - "*.md"
+exclude:
+  - "tests/"
+  - "__pycache__/"
+  - "*.pyc"
+python:
+  packages:
+    - tensorflow>=2.10.0,<2.16.0
+    - numpy>=1.21.0
+    - prometheus-client>=0.14.0
+    - pydantic>=2.0.0
+    - bentoml>=1.2.0
+  lock_packages: false
+  extra_index_url: []
+docker:
+  distro: debian
+  python_version: "3.10"
+  cuda_version: null
+  env:
+    - TZ=Asia/Shanghai
+    - PYTHONPATH=/home/bentoml/bento/src
+  system_packages:
+    - curl
+    - wget
+    - vim
+  setup_script: null
+  dockerfile_template: null
+envs:
+  - name: BENTOML_CONFIG
+    value: /home/bentoml/bento/config.yaml
+  - name: PROMETHEUS_MULTIPROC_DIR
+    value: /tmp
+logging:
+  access:
+    enabled: true
+    console:
+      enabled: true
+  file: null
+  level: INFO
+resources:
+  cpu: "2"
+  memory: "2G"
+  gpu: null
+workers: 1
+traffic:
+  timeout: 30
+  max_concurrency: 100
+  external_queue: false
+configs:
+  tracing:
+    sample_rate: 0.0
+  metrics:
+    enabled: true
+    namespace: bentoml_ab_test
