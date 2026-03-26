@@ -1,0 +1,45 @@
+service: "ab_test_service.py:ABTestService"
+name: mnist-ab-test
+labels:
+  owner: bentoml-team
+  project: ab-testing
+  framework: tensorflow
+  version: "1.0.0"
+include:
+  - "ab_test_service.py"
+  - "train_models.py"
+  - "test_ab.py"
+  - "DECISIONS.md"
+python:
+  packages:
+    - tensorflow>=2.15.0
+    - numpy>=1.24.0
+    - prometheus-client>=0.17.0
+    - pydantic>=2.0.0
+    - pillow>=10.0.0
+    - requests>=2.31.0
+    - httpx>=0.25.0
+  lock_packages: true
+docker:
+  distro: debian
+  python_version: "3.11"
+  cuda_version: "12.2.0"
+  system_packages:
+    - git
+    - curl
+    - vim
+  env:
+    - name: BENTOML_LOG_LEVEL
+      value: INFO
+    - name: TF_CPP_MIN_LOG_LEVEL
+      value: "2"
+    - name: PYTHONUNBUFFERED
+      value: "1"
+  setup_script: |
+    RUN apt-get update && apt-get install -y \
+        libgl1-mesa-glx \
+        libglib2.0-0 \
+        && rm -rf /var/lib/apt/lists/*
+models:
+  - mnist_cnn:latest
+  - mnist_dnn:latest
