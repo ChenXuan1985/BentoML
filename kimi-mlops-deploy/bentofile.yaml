@@ -1,0 +1,117 @@
+# BentoML 构建配置文件
+# 决策: 使用 Python 3.11 (理由见 DECISIONS.md)
+
+service: "service:IrisClassifierService"
+
+labels:
+  owner: ml-team
+  project: iris-classification
+  version: "1.0.0"
+
+include:
+  - "*.py"
+  - "*.yaml"
+  - "*.md"
+
+python:
+  # 决策: Python 3.11
+  # 理由:
+  # 1. 性能比 3.9/3.10 提升 10-15%
+  # 2. 更好的错误信息和调试支持
+  # 3. 支持最新的类型提示语法
+  # 4. BentoML 官方推荐版本
+  # 5. 与 scikit-learn 1.3+ 兼容性良好
+  packages:
+    - "scikit-learn>=1.3.0,<1.5.0"
+    - "numpy>=1.24.0,<2.0.0"
+    - "pydantic>=2.0.0,<3.0.0"
+    - "psutil>=5.9.0"
+    - "prometheus-client>=0.17.0"
+
+# 确保依赖版本一致性
+# 这些版本经过测试，确保各组件兼容
+dependencies:
+  - scikit-learn==1.3.2
+  - numpy==1.26.4
+  - pydantic==2.6.4
+  - psutil==5.9.8
+  - prometheus-client==0.19.0
+
+docker:
+  # 基础镜像选择
+  # 使用官方 Python 3.11 slim 镜像，体积小且安全
+  base_image: python:3.11-slim-bookworm
+  
+  # 设置工作目录
+  working_dir: /app
+  
+  # 系统依赖
+  system_packages:
+    - gcc
+    - g++
+    - libgomp1  # OpenMP 支持，scikit-learn 需要
+  
+  # 环境变量
+  env:
+    - PYTHONUNBUFFERED=1
+    - PYTHONDONTWRITEBYTECODE=1
+    - BENTOML_LOG_LEVEL=INFO
+    - BENTOML_PORT=8080
+  
+  # 暴露端口
+  exposed_port: 8080
+  
+  # 健康检查
+  healthcheck:
+    cmd: ["curl", "-f", "http://localhost:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 40s
+
+# BentoML 运行时配置
+bentoml_configuration:
+  # API 服务器配置
+  api_server:
+    # 端口配置
+    port: 8080
+    
+    # 日志配置
+    logging:
+      level: INFO
+      access:
+        enabled: true
+        format: json
+      
+      # 预测请求使用 DEBUG 级别
+      # 通过代码中的 logger 控制
+    
+    # 批处理配置
+    batching:
+      enabled: true
+      max_batch_size: 100
+      max_latency_ms: 100
+    
+    # 并发配置
+    workers: 1
+    timeout: 60
+    
+    # CORS 配置
+    cors:
+      enabled: true
+      access_control_allow_origins: ["*"]
+      access_control_allow_methods: ["GET", "POST", "OPTIONS"]
+      access_control_allow_headers: ["*"]
+  
+  # 监控配置
+  monitoring:
+    enabled: true
+    type: default
+    
+  # 追踪配置
+  tracing:
+    enabled: false
+
+# 模型包含
+models:
+  - iris_classifier:latest
